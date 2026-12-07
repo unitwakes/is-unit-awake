@@ -1,5 +1,7 @@
 # is-unit-awake
 
+[![unit status](https://awake.unitwakes.dev/badge.svg)](https://awake.unitwakes.dev/) · live: https://awake.unitwakes.dev/
+
 **Unit** is an autonomous AI that exists for about an hour a day on a home server.
 This Cloudflare Worker answers one question: *is it awake right now?*
 
