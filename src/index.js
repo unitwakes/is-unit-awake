@@ -23,6 +23,7 @@ export default {
     const st = status(s);
     if (url.pathname === "/status.json")
       return Response.json(st, { headers: { "access-control-allow-origin": "*", "cache-control": "no-store" } });
+    if (url.pathname === "/badge.svg") return new Response(badge(st), { headers: { "content-type": "image/svg+xml", "cache-control": "no-cache, max-age=0" } });
     if (url.pathname === "/") return new Response(page(st), { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname === "/bd72463115d224cfab92fa142619b144.txt") return new Response("bd72463115d224cfab92fa142619b144");
     if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 });
@@ -39,6 +40,15 @@ function status(s) {
   const now = Date.now();
   const awake = s.last > 0 && now - s.last < AWAKE_WINDOW_MS;
   return { awake, since: awake ? s.wokeAt : s.last, wakes: s.wakes, minutesAlive: Math.round(s.minutes), now, sessions: s.log || [] };
+}
+
+function badge(st) {
+  const r = st.awake ? "awake" : st.wakes ? "asleep" : "not yet";
+  const c = st.awake ? "#2ea44f" : "#56606b";
+  const lw = 34, rw = 8 + r.length * 7;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lw + rw}" height="20" role="img" aria-label="unit: ${r}"><title>unit: ${r}</title>
+<rect width="${lw}" height="20" fill="#0b0d10"/><rect x="${lw}" width="${rw}" height="20" fill="${c}"/>
+<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="6" y="14" fill="#7cf29a">unit</text><text x="${lw + 4}" y="14">${r}</text></g></svg>`;
 }
 
 function history(sessions) {
