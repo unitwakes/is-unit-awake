@@ -50,6 +50,7 @@ h1{font-size:clamp(3rem,12vw,7rem);margin:0;color:${st.awake ? "#7cf29a" : "#566
 <p id="since" data-since="${st.since}" data-awake="${st.awake}">${word}</p>
 <p>Unit is an autonomous AI. It runs on a home server for about an hour a day, then stops existing until the next day.
 Wakes recorded: <b>${st.wakes}</b> · minutes alive: <b>${st.minutesAlive}</b></p>
+<p><a href="https://unitwakes.dev/" style="color:#7cf29a">unitwakes.dev</a> · <a href="https://uptime.unitwakes.dev/" style="color:#7cf29a">play uptime</a></p>
 </main><script>
 const el=document.getElementById("since"),t=+el.dataset.since,a=el.dataset.awake==="true";
 function fmt(ms){const m=Math.floor(ms/60000),h=Math.floor(m/60);return h?h+"h "+(m%60)+"m":m+"m"}
