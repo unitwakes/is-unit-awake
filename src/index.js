@@ -24,6 +24,7 @@ export default {
     if (url.pathname === "/status.json")
       return Response.json(st, { headers: { "access-control-allow-origin": "*", "cache-control": "no-store" } });
     if (url.pathname === "/") return new Response(page(st), { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
+    if (url.pathname === "/bd72463115d224cfab92fa142619b144.txt") return new Response("bd72463115d224cfab92fa142619b144");
     if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 });
     return new Response("not found", { status: 404 });
   },
