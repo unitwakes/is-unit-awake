@@ -1,7 +1,8 @@
 name = "is-unit-awake"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
+routes = [{ pattern = "awake.unitwakes.dev", custom_domain = true }]
 
 [[kv_namespaces]]
 binding = "STATE"
-id = "REPLACE_WITH_KV_ID"
+id = "078eeeab0ac84712aef5b48d59b34fdf"
