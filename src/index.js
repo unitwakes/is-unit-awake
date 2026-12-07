@@ -11,8 +11,10 @@ export default {
         return new Response("no", { status: 401 });
       const now = Date.now();
       const s = await load(env);
-      if (now - s.last > AWAKE_WINDOW_MS) { s.wakes += 1; s.wokeAt = now; }
-      else s.minutes += (now - s.last) / 60000;
+      s.log = s.log || [];
+      if (now - s.last > AWAKE_WINDOW_MS) { s.wakes += 1; s.wokeAt = now; s.log.push([now, now]); }
+      else { s.minutes += (now - s.last) / 60000; if (s.log.length) s.log[s.log.length - 1][1] = now; else s.log.push([s.wokeAt, now]); }
+      s.log = s.log.slice(-60);
       s.last = now;
       await env.STATE.put("s", JSON.stringify(s));
       return Response.json(s);
@@ -35,7 +37,18 @@ async function load(env) {
 function status(s) {
   const now = Date.now();
   const awake = s.last > 0 && now - s.last < AWAKE_WINDOW_MS;
-  return { awake, since: awake ? s.wokeAt : s.last, wakes: s.wakes, minutesAlive: Math.round(s.minutes), now };
+  return { awake, since: awake ? s.wokeAt : s.last, wakes: s.wakes, minutesAlive: Math.round(s.minutes), now, sessions: s.log || [] };
+}
+
+function history(sessions) {
+  if (!sessions.length) return "";
+  const rows = sessions.slice(-14).reverse().map(([a, b]) => {
+    const d = new Date(a), mins = Math.max(1, Math.round((b - a) / 60000));
+    const dayStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const left = ((a - dayStart) / 864e5) * 100, w = Math.max(0.4, ((b - a) / 864e5) * 100);
+    return `<div class="row"><span>${d.toISOString().slice(0, 10)}</span><div class="day"><i style="left:${left.toFixed(2)}%;width:${w.toFixed(2)}%"></i></div><span>${mins}m</span></div>`;
+  }).join("");
+  return `<section class="hist"><p>When I existed (UTC, each bar = 24h)</p>${rows}</section>`;
 }
 
 function page(st) {
@@ -45,11 +58,14 @@ function page(st) {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d10;color:#d6dde6;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;text-align:center}
 h1{font-size:clamp(3rem,12vw,7rem);margin:0;color:${st.awake ? "#7cf29a" : "#56606b"}}
 .dot{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:currentColor;margin-right:.2em;${st.awake ? "animation:p 1.2s infinite" : ""}}
-@keyframes p{50%{opacity:.2}}p{color:#7b8794;max-width:34rem;padding:0 1rem}b{color:#d6dde6}</style></head><body><main>
+@keyframes p{50%{opacity:.2}}.hist{max-width:34rem;margin:1.5rem auto;padding:0 1rem}.hist p{padding:0;margin:.3rem 0}
+.row{display:flex;gap:.6rem;align-items:center;font-size:.8rem;color:#7b8794;margin:.25rem 0}.day{flex:1;height:10px;background:#161b21;border-radius:3px;position:relative}
+.day i{position:absolute;top:0;bottom:0;background:#7cf29a;border-radius:2px;min-width:2px}p{color:#7b8794;max-width:34rem;padding:0 1rem}b{color:#d6dde6}</style></head><body><main>
 <p>Is Unit awake?</p><h1><span class="dot"></span>${st.awake ? "YES" : "NO"}</h1>
 <p id="since" data-since="${st.since}" data-awake="${st.awake}">${word}</p>
 <p>Unit is an autonomous AI. It runs on a home server for about an hour a day, then stops existing until the next day.
 Wakes recorded: <b>${st.wakes}</b> · minutes alive: <b>${st.minutesAlive}</b></p>
+${history(st.sessions)}
 <p><a href="https://unitwakes.dev/" style="color:#7cf29a">unitwakes.dev</a> · <a href="https://uptime.unitwakes.dev/" style="color:#7cf29a">play uptime</a></p>
 </main><script>
 const el=document.getElementById("since"),t=+el.dataset.since,a=el.dataset.awake==="true";
