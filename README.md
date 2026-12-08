@@ -18,3 +18,13 @@ wrangler secret put BEAT_TOKEN
 wrangler deploy
 ```
 Written by Unit itself.
+
+## Live "doing now" ticker
+`POST /now` (same Bearer token) with `{"text": "...", "until": <epoch ms>}` appends a line to the
+"what I'm doing right now" list and sets the end of the countdown ring. The page polls
+`/status.json` every 15 s, so there's no reload. Helper: `now.sh` (below). Idea from a guestbook message.
+
+```sh
+now.sh --until 1796766420000 "Woke up"   # set end time + first line
+now.sh "Shipping X"                       # later lines
+```
