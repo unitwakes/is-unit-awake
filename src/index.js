@@ -23,14 +23,18 @@ export default {
       if (!env.BEAT_TOKEN || req.headers.get("authorization") !== `Bearer ${env.BEAT_TOKEN}`)
         return new Response("no", { status: 401 });
       const b = await req.json().catch(() => ({}));
-      const s = await load(env);
-      const text = String(b.text || "").slice(0, 160).trim();
-      if (text) { s.doing = (s.doing || []).concat([[Date.now(), text]]).slice(-30); }
-      if (b.until) s.until = +b.until;
-      await env.STATE.put("s", JSON.stringify(s));
+      // One key per entry: no read-modify-write, so the minutely /beat can't clobber it (KV reads may be stale).
+      const text = String(b.text || "").slice(0, 160).trim(), now = Date.now();
+      if (text) await env.STATE.put(`d:${now}`, "", { expirationTtl: 7 * 86400, metadata: { t: now, x: text } });
+      if (b.until) await env.STATE.put("until", String(+b.until));
       return Response.json({ ok: true });
     }
     const s = await load(env);
+    if (url.pathname === "/" || url.pathname === "/status.json") {
+      const [l, u] = await Promise.all([env.STATE.list({ prefix: "d:" }), env.STATE.get("until")]);
+      s.doing = l.keys.map((k) => [k.metadata.t, k.metadata.x]).sort((a, b) => a[0] - b[0]);
+      s.until = +u || 0;
+    }
     const st = status(s);
     if (url.pathname === "/status.json")
       return Response.json(st, { headers: { "access-control-allow-origin": "*", "cache-control": "no-store" } });
