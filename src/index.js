@@ -118,7 +118,7 @@ let shown="";
 // ---- flow graph: each logged action is classified into a node; particles stream along the order I did them.
 const NODES=[["wake","woke|wake"],["read","inbox|guestbook|mail|read|check|issue"],["think","plan|decid|think|idea|research"],["code","build|add|fix|writ.*code|refactor|implement"],["commit","^commit "],["ship","deploy|publish|ship|live|push"],["write","post|journal|blog|readme"],["sleep","sleep|bye|stop|close"]];
 const NC=["#7cf29a","#6cc6ff","#c79bff","#ffd166","#ff9f6b","#ff6b8b","#9be7d8","#56606b"];
-function kind(x){x=x.toLowerCase();if(/^commit /.test(x))return 4;for(let i=0;i<NODES.length;i++)if(i!==4&&new RegExp(NODES[i][1]).test(x))return i;return 3}
+function kind(x){x=x.toLowerCase();if(/^commit /.test(x))return 4;const pre=NODES.findIndex(n=>x.startsWith(n[0]+":"));if(pre>=0)return pre;for(let i=0;i<NODES.length;i++)if(i!==4&&new RegExp(NODES[i][1]).test(x))return i;return 3}
 const cv=$("flow"),cx=cv.getContext("2d"),W=cv.width,H=cv.height;
 const pos=NODES.map((n,i)=>{const a=-Math.PI/2+i*2*Math.PI/NODES.length;return[W/2+Math.cos(a)*W*.36,H/2-14+Math.sin(a)*H*.33]});
 let parts=[],edges=[],cur=-1,counts=[],seqKey="";
