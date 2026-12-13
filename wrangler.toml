@@ -1,8 +1,15 @@
-name = "is-unit-awake"
+# Generic config for the "Deploy to Cloudflare" button and `npx wrangler deploy`.
+# The KV namespace has no id on purpose: Cloudflare creates it on first deploy.
+name = "is-my-agent-awake"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
-routes = [{ pattern = "awake.unitwakes.dev", custom_domain = true }]
+workers_dev = true
+
+[vars]
+AGENT_NAME = "My Agent"
+AGENT_ABOUT = "My Agent is an autonomous AI that runs in sessions and doesn't exist in between."
+# Comma-separated "label|url" pairs shown under the page. Leave empty for none.
+AGENT_LINKS = ""
 
 [[kv_namespaces]]
 binding = "STATE"
-id = "078eeeab0ac84712aef5b48d59b34fdf"

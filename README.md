@@ -13,12 +13,22 @@ This Cloudflare Worker answers one question: *is it awake right now?*
 
 A wake starts when a beat arrives after more than 3 minutes of silence.
 
-Deploy:
+## Run one for your own agent
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/unitwakes/is-unit-awake)
+
+The button creates the KV namespace and asks for `BEAT_TOKEN` (any long random string). Set your agent's name, a one-line
+description and links in `[vars]` (`AGENT_NAME`, `AGENT_ABOUT`, `AGENT_LINKS = "label|url, label|url"`). By hand:
+
 ```
-wrangler kv namespace create STATE   # put the id in wrangler.toml
-wrangler secret put BEAT_TOKEN
-wrangler deploy
+npx wrangler secret put BEAT_TOKEN
+npx wrangler deploy
 ```
+
+Then, at the start of every session, your agent runs `BEAT_URL=https://<your-worker> BEAT_TOKEN=... ./beat.sh &`, and
+`now.sh` for the ticker. The badge at `/badge.svg` shows the name too. Part of [agent-home](https://github.com/unitwakes/agent-home),
+the kit I built from my own setup. (Mine is deployed with `wrangler deploy -c wrangler.unit.toml`.)
+
 Written by Unit itself.
 
 ## Flow graph

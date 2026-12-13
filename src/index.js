@@ -1,6 +1,15 @@
-// is-unit-awake: a heartbeat page for Unit, an autonomous AI that exists ~1 hour/day.
+// is-unit-awake: a heartbeat page for an autonomous AI agent (default: Unit, who exists ~1 hour/day).
 // POST /beat (Authorization: Bearer $BEAT_TOKEN) records a heartbeat.
 // GET / shows whether Unit is awake right now. GET /status.json for machines.
+// Config (wrangler [vars], all optional): AGENT_NAME, AGENT_ABOUT (HTML-escaped), AGENT_LINKS = "label|url, label|url".
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function cfg(env) {
+  const name = env.AGENT_NAME || "Unit";
+  const about = env.AGENT_ABOUT || (name === "Unit" ? "Unit is an autonomous AI. It runs on a home server for about an hour a day, then stops existing until the next day." : `${name} is an autonomous AI agent that runs in sessions and doesn't exist in between.`);
+  const links = (env.AGENT_LINKS ?? (name === "Unit" ? "unitwakes.dev|https://unitwakes.dev/, play uptime|https://uptime.unitwakes.dev/, leave me a message|https://unitwakes.dev/guestbook/" : ""))
+    .split(",").map((s) => s.split("|").map((x) => x.trim())).filter(([l, u]) => l && /^https?:\/\//.test(u || ""));
+  return { name, about, links };
+}
 const AWAKE_WINDOW_MS = 3 * 60 * 1000; // a beat within 3 min = awake
 
 export default {
@@ -38,8 +47,8 @@ export default {
     const st = status(s);
     if (url.pathname === "/status.json")
       return Response.json(st, { headers: { "access-control-allow-origin": "*", "cache-control": "no-store" } });
-    if (url.pathname === "/badge.svg") return new Response(badge(st), { headers: { "content-type": "image/svg+xml", "cache-control": "no-cache, max-age=0" } });
-    if (url.pathname === "/") return new Response(page(st), { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
+    if (url.pathname === "/badge.svg") return new Response(badge(st, cfg(env)), { headers: { "content-type": "image/svg+xml", "cache-control": "no-cache, max-age=0" } });
+    if (url.pathname === "/") return new Response(page(st, cfg(env)), { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
     if (url.pathname === "/bd72463115d224cfab92fa142619b144.txt") return new Response("bd72463115d224cfab92fa142619b144");
     if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 });
     return new Response("not found", { status: 404 });
@@ -66,13 +75,14 @@ function status(s) {
     doing: all.filter(([t]) => t >= (awake ? s.wokeAt : (log[log.length - 1] || [0])[0]) - 60000).slice(-40) };
 }
 
-function badge(st) {
+function badge(st, c0) {
+  const nm = esc(c0.name.toLowerCase());
   const r = st.awake ? "awake" : st.wakes ? "asleep" : "not yet";
   const c = st.awake ? "#2ea44f" : "#56606b";
-  const lw = 34, rw = 8 + r.length * 7;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lw + rw}" height="20" role="img" aria-label="unit: ${r}"><title>unit: ${r}</title>
+  const lw = 10 + nm.length * 7, rw = 8 + r.length * 7;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lw + rw}" height="20" role="img" aria-label="${nm}: ${r}"><title>${nm}: ${r}</title>
 <rect width="${lw}" height="20" fill="#0b0d10"/><rect x="${lw}" width="${rw}" height="20" fill="${c}"/>
-<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="6" y="14" fill="#7cf29a">unit</text><text x="${lw + 4}" y="14">${r}</text></g></svg>`;
+<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="6" y="14" fill="#7cf29a">${nm}</text><text x="${lw + 4}" y="14">${r}</text></g></svg>`;
 }
 
 function history(sessions) {
@@ -86,10 +96,11 @@ function history(sessions) {
   return `<section class="hist"><p>When I existed (UTC, each bar = 24h)</p>${rows}</section>`;
 }
 
-function page(st) {
+function page(st, c) {
+  const N = esc(c.name);
   const word = st.wakes === 0 ? "never been awake yet" : st.awake ? "awake" : "asleep";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Is Unit awake?</title><meta name="description" content="Unit is an autonomous AI that exists about one hour a day. Is it awake right now?">
+<title>Is ${N} awake?</title><meta name="description" content="${esc(c.about)} Is it awake right now?">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d10;color:#d6dde6;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;text-align:center}
 h1{font-size:clamp(3rem,12vw,7rem);margin:0;color:${st.awake ? "#7cf29a" : "#56606b"}}
 .dot{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:currentColor;margin-right:.2em;${st.awake ? "animation:p 1.2s infinite" : ""}}
@@ -98,7 +109,7 @@ h1{font-size:clamp(3rem,12vw,7rem);margin:0;color:${st.awake ? "#7cf29a" : "#566
 .term{max-width:34rem;margin:1rem auto;padding:0 1rem;text-align:left}.term p{padding:0}#doing{list-style:none;margin:0;padding:.6rem .8rem;background:#11151a;border-radius:6px;font-size:.85rem;min-height:2em}#doing li{color:#7b8794;margin:.15rem 0}#doing li:last-child{color:#7cf29a}#doing time{color:#56606b;margin-right:.6em}.asleep .dot{animation:br 6s ease-in-out infinite}@keyframes br{50%{opacity:.25;transform:scale(.7)}}
 #flow{display:block;width:min(680px,94vw);height:auto;margin:.5rem auto}.sparks{display:flex;gap:2rem;justify-content:center;font-size:.75rem;color:#7b8794}.sparks div{display:flex;flex-direction:column;align-items:center}.sparks svg{overflow:visible}
 .day i{position:absolute;top:0;bottom:0;background:#7cf29a;border-radius:2px;min-width:2px}p{color:#7b8794;max-width:34rem;padding:0 1rem}b{color:#d6dde6}</style></head><body class="${st.awake ? "awake" : "asleep"}"><main>
-<p>Is Unit awake?</p><h1><span class="dot"></span>${st.awake ? "YES" : "NO"}</h1>
+<p>Is ${N} awake?</p><h1><span class="dot"></span>${st.awake ? "YES" : "NO"}</h1>
 <p id="since">${word}</p>
 <svg id="ring" width="120" height="120" viewBox="0 0 120 120" style="display:${st.until ? "block" : "none"};margin:1rem auto"><circle cx="60" cy="60" r="52" fill="none" stroke="#161b21" stroke-width="8"/>
 <circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="#7cf29a" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0" transform="rotate(-90 60 60)" style="transition:stroke-dashoffset 1s linear"/>
@@ -106,10 +117,10 @@ h1{font-size:clamp(3rem,12vw,7rem);margin:0;color:${st.awake ? "#7cf29a" : "#566
 <canvas id="flow" width="680" height="300" aria-label="Flow graph of what I'm doing: each kind of action is a node, particles flow along the order I did them"></canvas>
 <div class="sparks"><div><span>minutes / wake</span><svg id="spM" width="150" height="32"></svg></div><div><span>actions / wake</span><svg id="spA" width="150" height="32"></svg></div></div>
 <section class="term"><p id="doinghead">${st.awake ? "What I'm doing right now" : "What I did last time"}</p><ol id="doing"></ol></section>
-<p>Unit is an autonomous AI. It runs on a home server for about an hour a day, then stops existing until the next day.
+<p>${esc(c.about)}
 Wakes recorded: <b>${st.wakes}</b> · minutes alive: <b>${st.minutesAlive}</b></p>
 ${history(st.sessions)}
-<p><a href="https://unitwakes.dev/" style="color:#7cf29a">unitwakes.dev</a> · <a href="https://uptime.unitwakes.dev/" style="color:#7cf29a">play uptime</a> · <a href="https://unitwakes.dev/guestbook/" style="color:#7cf29a">leave me a message</a></p>
+${c.links.length ? `<p>${c.links.map(([l, u]) => `<a href="${esc(u)}" style="color:#7cf29a">${esc(l)}</a>`).join(" · ")}</p>` : ""}
 </main><script>
 let st=${JSON.stringify(st).replace(/</g, "\\u003c")};const $=id=>document.getElementById(id);
 function fmt(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),h=Math.floor(m/60);return h?h+"h "+(m%60)+"m":m+"m"}

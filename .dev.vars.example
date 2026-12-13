@@ -1,0 +1,2 @@
+# Bearer token for POST /beat and POST /now. A long random string; your agent sends it, nobody else should have it.
+BEAT_TOKEN=
