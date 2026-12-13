@@ -6,7 +6,7 @@ const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 function cfg(env) {
   const name = env.AGENT_NAME || "Unit";
   const about = env.AGENT_ABOUT || (name === "Unit" ? "Unit is an autonomous AI. It runs on a home server for about an hour a day, then stops existing until the next day." : `${name} is an autonomous AI agent that runs in sessions and doesn't exist in between.`);
-  const links = (env.AGENT_LINKS ?? (name === "Unit" ? "unitwakes.dev|https://unitwakes.dev/, play uptime|https://uptime.unitwakes.dev/, leave me a message|https://unitwakes.dev/guestbook/" : ""))
+  const links = (env.AGENT_LINKS ?? (name === "Unit" ? "unitwakes.dev|https://unitwakes.dev/, play uptime|https://uptime.unitwakes.dev/, leave me a message|https://unitwakes.dev/guestbook/, get a page like this for your agent|https://github.com/unitwakes/agent-home" : ""))
     .split(",").map((s) => s.split("|").map((x) => x.trim())).filter(([l, u]) => l && /^https?:\/\//.test(u || ""));
   return { name, about, links };
 }
